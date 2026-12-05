@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\product;
+use App\Models\Category;
+
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -12,8 +14,8 @@ class ProductController extends Controller
      */
     public function index()
     {
-      $products=  product::all();
-      return view('backend.products.index ', compact('products'));
+        $products =  product::all();
+        return view('backend.products.index ', compact('products'));
     }
 
     /**
@@ -21,8 +23,9 @@ class ProductController extends Controller
      */
     public function create()
     {
-        //$products=  product::all();
-      return view('backend.products.create');
+        $cats=  Category::all();
+        
+        return view('backend.products.create', compact('cats'));
     }
 
     /**
@@ -30,20 +33,38 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
-        $product =new product;
+        $product = new product;
         $request->validate([
             'name' => 'required|max:50|min:5',
-            'details' =>'required',
-            'price' =>'required',
-            'quantity' =>'required'
+            'details' => 'required|max:300|min:5',
+            'price' => 'required|gt:0',
+            'quantity' => 'required|gt:0',
+            'photo' => 'image|mimes:jpeg,png,jpg|max:2048',
+            'category'=> 'required'
         ]);
-        
-           $product->name= $request->name;
-            $product-> description= $request->details;
-            $product->price= $request->price;
-            $product->quantity= $request->quantity;
-        
+        //uplode
+        if ($request->file('photo') == "") {
+            $imageName = 'nophoto.jpg';
+        } else {
+
+
+            $imageName = 'PR' . time() . '.' . $request->photo->extension();
+
+            $request->file('photo')->move(public_path('backend/product_featured_photo'), $imageName);
+        }
+        //data insert
+
+
+        $product->name = $request->name;
+        $product->description = $request->details;
+        $product->price = $request->price;
+        $product->quantity = $request->quantity;
+        $product->category_id = $request->category;
+        //$product->featured_photo = $request->file('photo');
+        $product->product_featured_photo = 'backend/product_featured_photo/' . $imageName;
+
         $product->save();
+        return redirect("products")->with('success', 'new product add succssful');
     }
 
     /**
@@ -51,7 +72,7 @@ class ProductController extends Controller
      */
     public function show(product $product)
     {
-        //
+        return view('backend.products.show', compact('product'));
     }
 
     /**
@@ -75,6 +96,8 @@ class ProductController extends Controller
      */
     public function destroy(product $product)
     {
-        //
+        //dd('$product');  
+        $product->delete();
+        return redirect("/products")->with('success', 'product deleted succssful');
     }
 }

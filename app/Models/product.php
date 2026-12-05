@@ -10,7 +10,10 @@ class product extends Model
         'name',
         'description',
         'price',
-        'quantity'
+        'quantity',
+        'product_featured_photo',
+        'category_id '
+
 
     ];
    // protected $table ='myproducts';
